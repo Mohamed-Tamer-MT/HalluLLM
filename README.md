@@ -1,11 +1,11 @@
 <div align="center">
 
 ```text
- __    __     ______     __         __         __  __     __         __         __    __
-/\ "-./  \   /\  __ \   /\ \       /\ \       /\ \/\ \   /\ \       /\ \       /\ "-./  \
-\ \ \-./\ \  \ \  __ \  \ \ \____  \ \ \____  \ \ \_\ \  \ \ \____  \ \ \____  \ \ \-./\ \
- \ \_\ \ \_\  \ \_\ \_\  \ \_____\  \ \_____\  \ \_____\  \ \_____\  \ \_____\  \ \_\ \ \_\
-  \/_/  \/_/   \/_/\/_/   \/_____/   \/_____/   \/_____/   \/_____/   \/_____/   \/_/  \/_/
+ __  __     ______     __         __         __  __     __         __         __    __
+/\ \_\ \   /\  __ \   /\ \       /\ \       /\ \/\ \   /\ \       /\ \       /\ "-./  \
+\ \  __ \  \ \  __ \  \ \ \____  \ \ \____  \ \ \_\ \  \ \ \____  \ \ \____  \ \ \-./\ \
+ \ \_\ \_\  \ \_\ \_\  \ \_____\  \ \_____\  \ \_____\  \ \_____\  \ \_____\  \ \_\ \ \_\
+  \/_/\/_/   \/_/\/_/   \/_____/   \/_____/   \/_____/   \/_____/   \/_____/   \/_/  \/_/
 ```
 
 # HalluLLM
@@ -114,8 +114,8 @@ flowchart LR
 ### Tab A - Docker
 
 ```bash
-git clone https://github.com/mohamedtamer/hallullm.git
-cd hallullm && cp .env.example .env
+git clone https://gitlab.com/m_t_a/hallu_llm.git
+cd hallu_llm && cp .env.example .env
 ENV_FILE=.env docker compose --env-file .env up --build
 ```
 
@@ -124,8 +124,8 @@ The API will be available at `http://localhost:8000`, Prometheus at `http://loca
 ### Tab B - Local Dev
 
 ```bash
-git clone https://github.com/mohamedtamer/hallullm.git
-cd hallullm
+git clone https://gitlab.com/m_t_a/hallu_llm.git
+cd hallu_llm
 cp .env.example .env
 docker compose --env-file .env up redis postgres -d
 poetry install
@@ -138,7 +138,7 @@ poetry run uvicorn api.main:app --reload --host "$API_HOST" --port "$API_PORT"
 Run a Celery worker in a second terminal when submitting asynchronous jobs.
 
 ```bash
-cd hallullm
+cd hallu_llm
 export ENV_FILE=.env
 poetry run celery -A pipeline.celery_app worker --loglevel=info
 ```
@@ -445,7 +445,7 @@ data: {"job_id":"8e7b3b51-3d84-4e60-b645-7f34b5e02f9a","status":"SUCCEEDED","cre
 ## Project Structure
 
 ```text
-hallullm/
+hallu_llm/
 ├── api/                         # FastAPI application, routers, middleware, schemas
 │   ├── main.py                  # ASGI app factory, lifecycle, metrics instrumentation
 │   ├── model_server.py          # Internal model-serving API for inference workers
@@ -506,8 +506,8 @@ hallullm/
 ### Setup Commands
 
 ```bash
-git clone https://github.com/mohamedtamer/hallullm.git
-cd hallullm
+git clone https://gitlab.com/m_t_a/hallu_llm.git
+cd hallu_llm
 cp .env.example .env
 poetry install
 make dev
@@ -627,11 +627,11 @@ Before opening a PR:
 ## Citation
 
 ```bibtex
-@software{tamer2025hallullm,
+@software{tamer2026hallullm,
   author = {Mohamed Tamer},
   title = {HalluLLM: Production-grade hallucination detection and localization for LLM outputs},
-  year = {2025},
-  url = {https://github.com/mohamedtamer/hallullm},
+  year = {2026},
+  url = {https://gitlab.com/m_t_a/hallu_llm},
   license = {MIT}
 }
 ```
@@ -648,6 +648,6 @@ HalluLLM is released under the MIT License. See [LICENSE](LICENSE) for details.
 
 Built with obsession by Mohamed Tamer
 
-[Portfolio](https://example.com) · [GitLab](https://gitlab.com/example) · [LinkedIn](https://linkedin.com/in/example)
+[Portfolio](https://mohamed-tamer-dev.vercel.app/) · [GitLab](https://gitlab.com/Mohamed-MTN) · [LinkedIn](https://www.linkedin.com/in/mohamed-tamer-nassr/)
 
 </div>

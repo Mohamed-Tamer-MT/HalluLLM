@@ -12,16 +12,15 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
-from prometheus_client import Histogram
-
 from config.settings import Settings, get_settings
 from core.schemas import AtomicClaim, NLILabel, NLIResult
+from monitoring.metrics import (
+    FAITHFULNESS_VERIFIER_CACHE_HITS_TOTAL,
+    FAITHFULNESS_VERIFIER_NLI_LATENCY_SECONDS,
+)
 from storage.redis_client import make_redis_client
 
-NLI_INFERENCE_LATENCY_SECONDS = Histogram(
-    "nli_inference_latency_seconds",
-    "Latency for local NLI model inference.",
-)
+NLI_INFERENCE_LATENCY_SECONDS = FAITHFULNESS_VERIFIER_NLI_LATENCY_SECONDS
 
 _CACHE_TTL_SECONDS = 60 * 60 * 24
 _DEFAULT_MODEL_ID = "microsoft/deberta-v3-large-mnli"
@@ -76,6 +75,7 @@ class NLIScorer:
             cache_key = self._cache_key(premise, claim.text)
             cached = await self._cache_get(cache_key)
             if cached is not None:
+                FAITHFULNESS_VERIFIER_CACHE_HITS_TOTAL.labels(stage="nli").inc()
                 results[index] = cached
                 continue
 

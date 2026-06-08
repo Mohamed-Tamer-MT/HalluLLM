@@ -106,6 +106,7 @@ async def verify(
         options=payload.options,
         api_key_hash=principal.key_hash,
         user_id=principal.user_id,
+        trace_id=getattr(request.state, "request_id", None),
     )
     record = await get_user_job(
         str(submitted["job_id"]),

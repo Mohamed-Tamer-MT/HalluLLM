@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Select, desc, select, update
@@ -225,6 +225,23 @@ async def cancel_pending_job(
         return record
 
 
+async def purge_old_jobs(
+    days: int,
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
+) -> int:
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+    factory = session_factory or make_session_factory()
+    async with factory() as session:
+        result = await session.execute(
+            select(VerificationJobRecord).where(VerificationJobRecord.created_at < cutoff)
+        )
+        records = list(result.scalars().all())
+        for record in records:
+            await session.delete(record)
+        await session.commit()
+        return len(records)
+
+
 __all__ = [
     "STATUS_DONE",
     "STATUS_ERROR",
@@ -239,5 +256,6 @@ __all__ = [
     "mark_failed",
     "mark_processing",
     "persist_result",
+    "purge_old_jobs",
     "update_job_status",
 ]

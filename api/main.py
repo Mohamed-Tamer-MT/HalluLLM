@@ -20,6 +20,8 @@ from api.routers.health import router as health_router
 from api.routers.verification import router as verification_router
 from config.logging import bind_contextvars, clear_contextvars, configure_logging, get_logger
 from config.settings import get_settings
+from monitoring.metrics import setup_metrics
+from monitoring.tracing import instrument_sqlalchemy, setup_tracing
 from storage.db import make_engine, make_session_factory
 from storage.redis_client import make_redis_client
 
@@ -33,6 +35,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.settings = settings
 
     engine = make_engine(settings)
+    instrument_sqlalchemy(engine.sync_engine)
     app.state.db_engine = engine
     app.state.session_factory = make_session_factory(settings, engine=engine)
     app.state.redis = make_redis_client(settings)
@@ -106,6 +109,8 @@ def create_app(*, enable_auth: bool = True) -> FastAPI:
         description="API for asynchronous LLM output faithfulness verification.",
         lifespan=lifespan,
     )
+    setup_tracing(settings, app)
+    setup_metrics(app)
 
     app.add_exception_handler(DomainError, cast(Any, domain_exception_handler))
     app.add_exception_handler(RequestValidationError, cast(Any, validation_exception_handler))
@@ -130,7 +135,11 @@ def create_app(*, enable_auth: bool = True) -> FastAPI:
     ) -> Response:
         request_id = request.headers.get("X-Request-ID") or str(uuid4())
         request.state.request_id = request_id
-        bind_contextvars(request_id=request_id)
+        bind_contextvars(
+            request_id=request_id,
+            trace_id=request_id,
+            model_id=settings.model_id,
+        )
         started_at = time.perf_counter()
         status_code = 500
         try:

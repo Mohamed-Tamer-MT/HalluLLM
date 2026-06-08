@@ -59,6 +59,24 @@ class Settings(BaseSettings):
     localization_window_tokens: int = Field(gt=0, validation_alias="LOCALIZATION_WINDOW_TOKENS")
     job_timeout_seconds: int = Field(gt=0, validation_alias="JOB_TIMEOUT_SECONDS")
     request_timeout_seconds: int = Field(gt=0, validation_alias="REQUEST_TIMEOUT_SECONDS")
+    job_retention_days: int = Field(
+        default=7,
+        gt=0,
+        validation_alias="JOB_RETENTION_DAYS",
+    )
+
+    otel_service_name: str = Field(
+        default="faithfulness-verifier",
+        validation_alias="OTEL_SERVICE_NAME",
+    )
+    otel_exporter_otlp_endpoint: str | None = Field(
+        default=None,
+        validation_alias="OTEL_EXPORTER_OTLP_ENDPOINT",
+    )
+    otel_traces_enabled: bool = Field(
+        default=True,
+        validation_alias="OTEL_TRACES_ENABLED",
+    )
 
     @field_validator("database_url")
     @classmethod

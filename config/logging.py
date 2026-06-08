@@ -34,6 +34,22 @@ def clear_contextvars() -> None:
     _structlog_clear_contextvars()
 
 
+def _required_fields(settings: Settings) -> Any:
+    def processor(
+        logger: Any,
+        method_name: str,
+        event_dict: dict[str, Any],
+    ) -> dict[str, Any]:
+        del logger, method_name
+        event_dict.setdefault("job_id", None)
+        event_dict.setdefault("trace_id", None)
+        event_dict.setdefault("duration_ms", None)
+        event_dict.setdefault("model_id", settings.model_id)
+        return event_dict
+
+    return processor
+
+
 class JsonFallbackLogger:
     def __init__(self, name: str) -> None:
         self.logger = logging.getLogger(name)
@@ -46,6 +62,9 @@ class JsonFallbackLogger:
 
     def error(self, event: str, **kwargs: Any) -> None:
         self.logger.error(json.dumps({"event": event, **kwargs}, default=str))
+
+    def critical(self, event: str, **kwargs: Any) -> None:
+        self.logger.critical(json.dumps({"event": event, **kwargs}, default=str))
 
     def exception(self, event: str, **kwargs: Any) -> None:
         self.logger.exception(json.dumps({"event": event, **kwargs}, default=str))
@@ -61,14 +80,21 @@ def configure_logging(settings: Settings) -> None:
     if structlog is None:
         return
 
+    renderer: Any
+    if settings.environment == "prod":
+        renderer = structlog.processors.JSONRenderer()
+    else:
+        renderer = structlog.dev.ConsoleRenderer(colors=True)
+
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
+            _required_fields(settings),
             structlog.processors.add_log_level,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
-            structlog.processors.JSONRenderer(),
+            renderer,
         ],
         wrapper_class=structlog.make_filtering_bound_logger(
             getattr(logging, settings.log_level)

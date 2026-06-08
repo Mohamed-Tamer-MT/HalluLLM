@@ -46,6 +46,7 @@ def submit_verification_job(
     job_id: str | UUID | None = None,
     api_key_hash: str | None = None,
     user_id: str | None = None,
+    trace_id: str | None = None,
 ) -> dict[str, str]:
     resolved_job_id = str(job_id or uuid4())
     resolved_options = (
@@ -57,6 +58,7 @@ def submit_verification_job(
         "source_documents": source_documents,
         "llm_output": llm_output,
         "options": resolved_options.model_dump(mode="json"),
+        "trace_id": trace_id,
     }
     _run(_seed_job(resolved_job_id, payload, api_key_hash=api_key_hash, user_id=user_id))
     async_result = run_verification_job.apply_async(args=[resolved_job_id])
@@ -85,6 +87,7 @@ async def submit_verification_job_async(
     job_id: str | UUID | None = None,
     api_key_hash: str | None = None,
     user_id: str | None = None,
+    trace_id: str | None = None,
 ) -> dict[str, str]:
     resolved_job_id = str(job_id or uuid4())
     resolved_options = (
@@ -96,6 +99,7 @@ async def submit_verification_job_async(
         "source_documents": source_documents,
         "llm_output": llm_output,
         "options": resolved_options.model_dump(mode="json"),
+        "trace_id": trace_id,
     }
     await _seed_job(resolved_job_id, payload, api_key_hash=api_key_hash, user_id=user_id)
     async_result = run_verification_job.apply_async(args=[resolved_job_id])

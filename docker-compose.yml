@@ -1,0 +1,86 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:?PYTHON_VERSION is required}
+        POETRY_VERSION: ${POETRY_VERSION:?POETRY_VERSION is required}
+    command: >
+      sh -c 'poetry run uvicorn api.main:app --host "$${API_HOST}" --port "$${API_PORT}"'
+    env_file:
+      - ${ENV_FILE:?ENV_FILE is required}
+    ports:
+      - "${API_PORT:?API_PORT is required}:${API_PORT:?API_PORT is required}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      model-server:
+        condition: service_started
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:?PYTHON_VERSION is required}
+        POETRY_VERSION: ${POETRY_VERSION:?POETRY_VERSION is required}
+    command: >
+      sh -c 'poetry run celery -A pipeline.celery_app.celery_app worker --loglevel "$${LOG_LEVEL}"'
+    env_file:
+      - ${ENV_FILE:?ENV_FILE is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  model-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:?PYTHON_VERSION is required}
+        POETRY_VERSION: ${POETRY_VERSION:?POETRY_VERSION is required}
+    command: >
+      sh -c 'poetry run uvicorn api.model_server:app --host "$${MODEL_SERVER_HOST}" --port "$${MODEL_SERVER_PORT}"'
+    env_file:
+      - ${ENV_FILE:?ENV_FILE is required}
+    ports:
+      - "${MODEL_SERVER_PORT:?MODEL_SERVER_PORT is required}:${MODEL_SERVER_PORT:?MODEL_SERVER_PORT is required}"
+
+  redis:
+    image: ${REDIS_IMAGE:?REDIS_IMAGE is required}
+    command: >
+      sh -c 'redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"'
+    env_file:
+      - ${ENV_FILE:?ENV_FILE is required}
+    ports:
+      - "${REDIS_PORT:?REDIS_PORT is required}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+      interval: ${HEALTHCHECK_INTERVAL:?HEALTHCHECK_INTERVAL is required}
+      timeout: ${HEALTHCHECK_TIMEOUT:?HEALTHCHECK_TIMEOUT is required}
+      retries: ${HEALTHCHECK_RETRIES:?HEALTHCHECK_RETRIES is required}
+
+  postgres:
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE is required}
+    env_file:
+      - ${ENV_FILE:?ENV_FILE is required}
+    ports:
+      - "${POSTGRES_PORT:?POSTGRES_PORT is required}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: ${HEALTHCHECK_INTERVAL:?HEALTHCHECK_INTERVAL is required}
+      timeout: ${HEALTHCHECK_TIMEOUT:?HEALTHCHECK_TIMEOUT is required}
+      retries: ${HEALTHCHECK_RETRIES:?HEALTHCHECK_RETRIES is required}
+
+volumes:
+  postgres-data:
+  redis-data:

@@ -40,6 +40,8 @@ opentelemetry-exporter-otlp = "1.42.1"
 opentelemetry-instrumentation-fastapi = "0.63b1"
 opentelemetry-instrumentation-sqlalchemy = "0.63b1"
 opentelemetry-instrumentation-redis = "0.63b1"
+datasets = "4.5.0"
+matplotlib = "3.10.8"
 
 [tool.poetry.group.dev.dependencies]
 aiosqlite = "0.21.0"

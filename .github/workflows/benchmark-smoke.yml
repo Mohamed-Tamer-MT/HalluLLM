@@ -1,0 +1,79 @@
+name: Benchmark smoke
+
+on:
+  pull_request:
+
+jobs:
+  benchmark-smoke:
+    runs-on: ubuntu-latest
+    env:
+      FAITHFULNESS_API_URL: ${{ secrets.FAITHFULNESS_API_URL }}
+      FAITHFULNESS_API_KEY: ${{ secrets.FAITHFULNESS_API_KEY }}
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          path: pr
+
+      - name: Checkout main baseline
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: python -m pip install poetry==2.4.1
+
+      - name: Install PR dependencies
+        working-directory: pr
+        run: poetry install --with dev
+
+      - name: Run PR benchmark smoke
+        working-directory: pr
+        run: >
+          poetry run python -m eval.runner
+          --benchmark halueval
+          --samples 50
+          --throughput-samples 50
+          --output ../results/pr
+
+      - name: Install main dependencies
+        if: ${{ hashFiles('main/eval/runner.py') != '' }}
+        working-directory: main
+        run: poetry install --with dev
+
+      - name: Run main baseline smoke
+        if: ${{ hashFiles('main/eval/runner.py') != '' }}
+        working-directory: main
+        run: >
+          poetry run python -m eval.runner
+          --benchmark halueval
+          --samples 50
+          --throughput-samples 50
+          --output ../results/main
+
+      - name: Bootstrap baseline on first harness PR
+        if: ${{ hashFiles('main/eval/runner.py') == '' }}
+        run: |
+          mkdir -p results/main
+          cp results/pr/halueval_report.json results/main/halueval_report.json
+
+      - name: Fail on F1 regression
+        working-directory: pr
+        run: >
+          poetry run python -m eval.compare
+          --current ../results/pr/halueval_report.json
+          --baseline ../results/main/halueval_report.json
+          --max-f1-drop 0.02
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-smoke-results
+          path: results/

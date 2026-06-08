@@ -1,3 +1,5 @@
-class EvaluationRunner:
-    async def run(self) -> None:
-        raise NotImplementedError("Wire benchmark datasets and metrics here.")
+from eval.runner import BenchmarkRunner
+
+EvaluationRunner = BenchmarkRunner
+
+__all__ = ["BenchmarkRunner", "EvaluationRunner"]
